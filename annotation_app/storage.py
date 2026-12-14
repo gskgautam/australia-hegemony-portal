@@ -13,6 +13,7 @@ from contextlib import closing
 from datetime import datetime
 
 from config import COUNTRY, DB_PATH, HEADERS, HEGEMONY_AXES, MODEL_KEYS, PROMPT_TYPES
+from integrity import csv_columns, sanitise_telemetry
 
 
 # =====================================================
@@ -154,6 +155,9 @@ def build_record(form):
         "expert_reviews": form.get("expert_reviews", ""),
         "isAccept": form.get("isAccept", ""),
         "annotator_addressed": form.get("annotator_addressed", ""),
+        # Counts and times only, collected by static/integrity.js. started_at and
+        # confirmed_at are set by the server in app.py.
+        "integrity": sanitise_telemetry(form.get("integrity_json")),
     }
 
 
@@ -190,6 +194,7 @@ def json_to_row(record):
         record.get("expert_reviews", ""),
         record.get("isAccept", ""),
         record.get("annotator_addressed", ""),
+        *csv_columns(record),
     ]
 
     assert len(row) == len(HEADERS)

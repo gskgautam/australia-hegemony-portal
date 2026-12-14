@@ -22,6 +22,7 @@ from prompt_similarity import (
     upsert_prompt_embedding_for_record,
     remove_prompt_embedding,
 )
+from integrity import build_integrity_stats, merge_integrity, sanitise_telemetry
 from notes_store import list_notes, save_note, delete_note
 from iaa_store import (
     IAA_REVIEW_COLUMNS,
@@ -124,6 +125,19 @@ def _safe_upsert_prompt_embedding(record):
         upsert_prompt_embedding_for_record(record)
     except Exception as e:
         print(f"⚠️ Prompt embedding upsert failed for {record.get('id')}: {e}")
+
+
+def _ensure_integrity_session():
+    """Token for the in-browser counters, plus a server-side start time for this annotation."""
+    if "integrity_token" not in session or "annotation_started_at" not in session:
+        session["integrity_token"] = uuid.uuid4().hex
+        session["annotation_started_at"] = datetime.utcnow().isoformat()
+    return session["integrity_token"]
+
+
+def _clear_integrity_session():
+    session.pop("integrity_token", None)
+    session.pop("annotation_started_at", None)
 
 
 def _preserve_record_fields(record, existing_record, field_names):
@@ -638,6 +652,13 @@ def _build_iaa_review_payload(form, user, record):
         "admin_notes": None,
     }
 
+    telemetry = sanitise_telemetry(form.get("integrity_json"))
+    if telemetry:
+        payload["review_active_seconds"] = round(telemetry["active_ms"] / 1000)
+        payload["review_paste_attempts"] = sum(
+            stats["paste_blocked"] for stats in telemetry["fields"].values()
+        )
+
     for model in MODEL_KEYS:
         for prompt_type in PROMPT_TYPES:
             prefix = f"{model}_{prompt_type}"
@@ -665,8 +686,14 @@ def _persist_annotation_record(record, editing_id=None):
             record = _preserve_record_fields(
                 record,
                 existing_record,
-                ["expert_reviews", "isAccept", "annotator_addressed"],
+                ["expert_reviews", "isAccept", "annotator_addressed", "confirmed_at"],
             )
+            # Telemetry arrives as deltas, so add it to what is already stored. The first
+            # start time wins, because this session's start is only when it was reopened.
+            record["integrity"] = merge_integrity(
+                existing_record.get("integrity"), record.get("integrity")
+            )
+            record["started_at"] = existing_record.get("started_at") or record.get("started_at", "")
             record["id"] = editing_id
             save_record(record)
             _safe_upsert_prompt_embedding(record)
@@ -831,6 +858,8 @@ def annotate():
 
     if request.method == "POST":
         record = build_record(request.form)
+        _ensure_integrity_session()
+        record["started_at"] = session["annotation_started_at"]
 
         draft_id = save_draft(record)
         session["draft_id"] = draft_id
@@ -845,7 +874,8 @@ def annotate():
         region_state_map=REGION_STATE_MAP,
         draft=draft,
         user=session.get("user"),
-        current_annotation_id=session.get("editing_id", "")
+        current_annotation_id=session.get("editing_id", ""),
+        integrity_token=_ensure_integrity_session(),
     )
 
 
@@ -854,6 +884,8 @@ def annotate():
 def save_annotation_draft():
     try:
         record = build_record(request.form)
+        _ensure_integrity_session()
+        record["started_at"] = session["annotation_started_at"]
         editing_id = session.get("editing_id")
         annotation_id, mode = _persist_annotation_record(record, editing_id=editing_id)
         session["editing_id"] = annotation_id
@@ -1103,6 +1135,7 @@ def submit_review():
 def freshannotate():
     draft_id = session.pop("draft_id", None)
     session.pop("editing_id", None)
+    _clear_integrity_session()
     if draft_id:
         delete_draft(draft_id)
     return redirect("/")
@@ -1179,7 +1212,9 @@ def confirm():
     if not record:
         abort(409, description="Draft could not be loaded for confirmation.")
 
+    record["confirmed_at"] = datetime.utcnow().isoformat()
     saved_id, mode = _persist_annotation_record(record, editing_id=editing_id)
+    _clear_integrity_session()
     delete_draft(draft_id)
     print(f"confirm persisted annotation {saved_id} ({mode})")
 
@@ -1406,6 +1441,20 @@ def admin_dashboard_stats():
         "data_source": data_source,
         **stats,
     })
+
+
+@app.route("/admin/integrity-stats")
+@admin_required
+def admin_integrity_stats():
+    try:
+        stats = build_integrity_stats(
+            load_records(),
+            iaa_reviews=list_iaa_reviews_for_export(),
+            thresholds=INTEGRITY_THRESHOLDS,
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    return jsonify(stats)
 
 
 @app.route("/admin/inter-annotator-review-stats")
@@ -1645,6 +1694,7 @@ def load_annotation():
                 draft_id = save_draft(record)
                 session["draft_id"] = draft_id
                 session["editing_id"] = annotation_id
+                _clear_integrity_session()
 
                 return redirect(url_for("annotate"))
 

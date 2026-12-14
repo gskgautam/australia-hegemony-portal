@@ -261,7 +261,8 @@
       </div>
     </div>
 
-    <form method="POST" action="{{ url_for('submit_review') }}">
+    <form method="POST" action="{{ url_for('submit_review') }}" data-integrity-token="review-{{ record.id }}" data-integrity-clear-on-submit="true">
+      <input type="hidden" name="integrity_json" value="">
       <input type="hidden" name="annotation_id" value="{{ record.id }}">
 
       <div class="card mb-5">

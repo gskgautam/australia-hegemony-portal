@@ -426,6 +426,29 @@
 
     <div class="card mb-5">
       <div class="card-content">
+        <div class="admin-dashboard-header mb-3">
+          <div class="admin-dashboard-header-copy">
+            <h2 class="title is-5 mb-1">Annotation Quality &amp; Time Stats</h2>
+            <p class="has-text-grey is-size-7 mb-0">Active time, paste attempts and tab activity per annotator, plus items flagged for a manual look. Flags never reject work on their own.</p>
+          </div>
+          <div class="admin-dashboard-header-actions">
+            <button id="loadIntegrityStatsBtn"
+                    class="button is-info is-light"
+                    type="button"
+                    data-url="{{ url_for('admin_integrity_stats') }}">
+              Load Quality Stats
+            </button>
+          </div>
+        </div>
+        <div id="adminIntegrityStats" class="admin-stats-placeholder">
+          <p class="has-text-weight-semibold mb-2">Quality stats are not loaded yet.</p>
+          <p class="has-text-grey mb-0">Use the button above to fetch them.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-5">
+      <div class="card-content">
         <h2 class="title is-5">Query Annotations</h2>
         <form method="GET" action="{{ url_for('admin') }}">
           <div class="columns is-variable is-4">
@@ -956,6 +979,172 @@
 
   if (loadIaaReviewStatsBtn) {
     loadIaaReviewStatsBtn.addEventListener("click", loadAdminIaaReviewStats);
+  }
+
+  // ---------------------------------------------------------------- quality stats
+  const integrityStatsContainer = document.getElementById("adminIntegrityStats");
+  const loadIntegrityStatsBtn = document.getElementById("loadIntegrityStatsBtn");
+  let integrityCharts = [];
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function fmt(value, suffix = "") {
+    return value === null || value === undefined ? "–" : `${value}${suffix}`;
+  }
+
+  function renderIntegrityStats(data) {
+    if (!integrityStatsContainer) return;
+    integrityCharts.forEach((chart) => chart.destroy());
+    integrityCharts = [];
+
+    const totals = data.totals || {};
+    const annotators = data.annotators || [];
+    const flagged = data.flagged_items || [];
+    const reviewers = data.peer_reviewers || [];
+
+    if (!totals.with_telemetry) {
+      integrityStatsContainer.innerHTML = `<p class="has-text-grey mb-0">No annotations with time and paste data yet. ${totals.annotations || 0} annotation(s) were saved before tracking started.</p>`;
+      return;
+    }
+
+    const annotatorRows = annotators.map((a) => `
+      <tr>
+        <td>${escapeHtml(a.state)}</td>
+        <td>${escapeHtml(a.annotator)}</td>
+        <td>${a.items} (${a.items_with_telemetry} tracked)</td>
+        <td>${fmt(a.median_active_minutes, " min")}</td>
+        <td>${fmt(a.median_wall_minutes, " min")}</td>
+        <td>${fmt(a.median_words_per_active_min)}</td>
+        <td>${fmt(a.paste_blocked_per_item)}</td>
+        <td>${a.largest_insert}</td>
+        <td>${fmt(a.tab_hidden_per_item)}</td>
+        <td>${a.accepted} / ${a.needs_restructuring} / ${a.rejected}</td>
+        <td>${a.acceptance_rate === null ? "–" : Math.round(a.acceptance_rate * 100) + "%"}</td>
+        <td>${a.flagged_items ? `<strong class="has-text-danger">${a.flagged_items}</strong>` : "0"}</td>
+      </tr>`).join("");
+
+    const flaggedRows = flagged.map((f) => `
+      <tr>
+        <td>${escapeHtml(f.state)}</td>
+        <td>${escapeHtml(f.annotator)}</td>
+        <td>${Math.round(f.active_seconds / 60 * 10) / 10} min</td>
+        <td>${f.reasons.map(escapeHtml).join("<br>")}</td>
+        <td><a href="/admin/load/${encodeURIComponent(f.id)}">Open</a></td>
+      </tr>`).join("");
+
+    const reviewerRows = reviewers.map((r) => `
+      <tr>
+        <td>${escapeHtml(r.state)}</td>
+        <td>${escapeHtml(r.reviewer)}</td>
+        <td>${r.reviews}</td>
+        <td>${fmt(r.median_active_minutes, " min")}</td>
+        <td>${fmt(r.paste_blocked_per_review)}</td>
+      </tr>`).join("");
+
+    integrityStatsContainer.innerHTML = `
+      <p class="mb-3"><strong>${totals.with_telemetry}</strong> of ${totals.annotations} annotations tracked ·
+        <strong>${totals.flagged}</strong> flagged for review</p>
+
+      <div class="columns">
+        <div class="column"><div style="height:300px"><canvas id="integrityTimeChart"></canvas></div></div>
+        <div class="column"><div style="height:300px"><canvas id="integrityScatterChart"></canvas></div></div>
+      </div>
+
+      <h3 class="title is-6 mt-4">Per annotator</h3>
+      <div class="table-container">
+        <table class="table is-fullwidth is-hoverable is-narrow">
+          <thead><tr>
+            <th>State</th><th>Annotator</th><th>Items</th><th>Median active</th><th>Median elapsed</th>
+            <th>Words / active min</th><th>Blocked pastes / item</th><th>Largest insert</th>
+            <th>Tab exits / item</th><th>Accepted / restructure / rejected</th><th>Accept rate</th><th>Flagged</th>
+          </tr></thead>
+          <tbody>${annotatorRows}</tbody>
+        </table>
+      </div>
+
+      <h3 class="title is-6 mt-4">Flagged items (${flagged.length})</h3>
+      ${flagged.length ? `<div class="table-container"><table class="table is-fullwidth is-hoverable is-narrow">
+        <thead><tr><th>State</th><th>Annotator</th><th>Active</th><th>Reasons</th><th></th></tr></thead>
+        <tbody>${flaggedRows}</tbody></table></div>` : "<p class='has-text-grey'>Nothing flagged.</p>"}
+
+      <h3 class="title is-6 mt-4">Peer reviewers</h3>
+      ${reviewers.length ? `<div class="table-container"><table class="table is-fullwidth is-hoverable is-narrow">
+        <thead><tr><th>State</th><th>Reviewer</th><th>Reviews</th><th>Median active</th><th>Blocked pastes / review</th></tr></thead>
+        <tbody>${reviewerRows}</tbody></table></div>` : "<p class='has-text-grey'>No completed peer reviews yet.</p>"}
+    `;
+
+    const tracked = annotators.filter((a) => a.median_active_minutes !== null);
+    const timeCtx = document.getElementById("integrityTimeChart");
+    if (timeCtx && tracked.length) {
+      integrityCharts.push(new Chart(timeCtx, {
+        type: "bar",
+        data: {
+          labels: tracked.map((a) => `${a.state} · ${a.annotator}`),
+          datasets: [
+            { label: "Median active minutes", data: tracked.map((a) => a.median_active_minutes), backgroundColor: "#3273dc" },
+            { label: "Median elapsed minutes", data: tracked.map((a) => a.median_wall_minutes), backgroundColor: "#b5b5b5" }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { title: { display: true, text: "Time per item, by annotator" } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "Minutes" } } }
+        }
+      }));
+    }
+
+    const scatterCtx = document.getElementById("integrityScatterChart");
+    if (scatterCtx && (data.scatter || []).length) {
+      integrityCharts.push(new Chart(scatterCtx, {
+        type: "scatter",
+        data: { datasets: [{
+          label: "Annotation",
+          data: data.scatter.map((p) => ({ x: p.x, y: p.y, who: p.annotator })),
+          backgroundColor: "#3273dc"
+        }] },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            title: { display: true, text: "Ground-truth words vs active minutes" },
+            tooltip: { callbacks: { label: (c) => `${c.raw.who}: ${c.raw.x} words, ${c.raw.y} min` } }
+          },
+          scales: {
+            x: { beginAtZero: true, title: { display: true, text: "Ground-truth words" } },
+            y: { beginAtZero: true, title: { display: true, text: "Active minutes" } }
+          }
+        }
+      }));
+    }
+  }
+
+  async function loadIntegrityStats() {
+    const targetUrl = loadIntegrityStatsBtn?.dataset.url;
+    if (!targetUrl || !integrityStatsContainer) return;
+    loadIntegrityStatsBtn.disabled = true;
+    loadIntegrityStatsBtn.classList.add("is-loading");
+    integrityStatsContainer.innerHTML = "<p class='has-text-grey'>Loading quality stats…</p>";
+    try {
+      const response = await fetch(targetUrl, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        throw new Error(data.error || `Request failed with status ${response.status}`);
+      }
+      renderIntegrityStats(data);
+      loadIntegrityStatsBtn.textContent = "Reload Quality Stats";
+    } catch (error) {
+      integrityStatsContainer.innerHTML = `<div class="notification is-warning is-light mb-0">Could not load quality stats: ${escapeHtml(error.message)}</div>`;
+    } finally {
+      loadIntegrityStatsBtn.disabled = false;
+      loadIntegrityStatsBtn.classList.remove("is-loading");
+    }
+  }
+
+  if (loadIntegrityStatsBtn) {
+    loadIntegrityStatsBtn.addEventListener("click", loadIntegrityStats);
   }
 </script>
 {% endblock %}

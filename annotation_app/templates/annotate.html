@@ -167,12 +167,14 @@
         <p class="subtitle">
           This task evaluates cultural hegemony in LLM-generated responses across Australian states and territories.
         </p>
+        {% include "components/integrity_notice.html" %}
       </div>
     </div>
 
     <div class="card">
       <div class="card-content">
-        <form method="POST" id="annotation_form">
+        <form method="POST" id="annotation_form" data-integrity-token="{{ integrity_token or '' }}">
+          <input type="hidden" name="integrity_json" value="">
           <input type="hidden" id="current_annotation_id" value="{{ current_annotation_id or '' }}">
           <textarea name="expert_reviews" class="is-hidden" aria-hidden="true">{{ draft.expert_reviews if draft else "" }}</textarea>
           <input type="hidden" name="isAccept" value="{{ draft.isAccept if draft else '' }}">

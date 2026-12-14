@@ -98,4 +98,19 @@ HEADERS = [
 	"expert_reviews",
 	"isAccept",
 	"annotator_addressed",
+	"active_seconds",
+	"wall_seconds",
+	"paste_attempts",
+	"integrity_flags",
 ]
+
+# Annotation integrity checks (see integrity.py and static/integrity.js).
+# Flags only prioritise human review; nothing is rejected automatically.
+INTEGRITY_THRESHOLDS = {
+	"mad_z": 3.5,                      # modified z-score for time outliers
+	"min_group_size": 5,               # items needed before outlier statistics are used
+	"max_words_per_active_min": 60,    # ground-truth words per active minute
+	"max_paste_attempts": 3,           # blocked paste attempts per item
+	"big_insert_chars": 30,            # single insertion size treated as suspicious
+	"min_keys_per_char": 0.5,          # ground-truth keystrokes per character
+}

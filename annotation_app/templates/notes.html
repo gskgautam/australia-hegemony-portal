@@ -25,7 +25,7 @@
 
     <div class="card mb-5">
       <div class="card-content">
-        <form method="POST">
+        <form method="POST" data-integrity-token="notes" data-integrity-mode="block-only">
           <input type="hidden" name="action" value="save">
           <input type="hidden" name="state" id="notes_state" value="{{ default_state }}">
 

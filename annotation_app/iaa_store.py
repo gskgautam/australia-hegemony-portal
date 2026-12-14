@@ -47,9 +47,13 @@ IAA_REVIEW_COLUMNS.extend([
     "full_annotation_q2_comment",
     "optional_comment",
     "admin_notes",
+    "review_active_seconds",
+    "review_paste_attempts",
 ])
 
 INTEGER_COLUMNS = {
+    "review_active_seconds",
+    "review_paste_attempts",
     "editable",
     "completed",
     "prompt_q1",

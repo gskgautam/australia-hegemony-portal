@@ -297,6 +297,7 @@ async function saveAnnotationDraft() {
   const currentAnnotationInput = document.getElementById("current_annotation_id");
   if (!form || !btn) return;
 
+  const integritySnapshot = window.Integrity ? window.Integrity.sync() : null;
   const formData = new FormData(form);
   const originalBtnText = btn.textContent;
   btn.disabled = true;
@@ -314,6 +315,7 @@ async function saveAnnotationDraft() {
     if (currentAnnotationInput && payload.annotation_id) {
       currentAnnotationInput.value = payload.annotation_id;
     }
+    if (window.Integrity) window.Integrity.reset(integritySnapshot);
     showSaveStatus("Annotation saved");
   } catch (err) {
     console.error(err);
