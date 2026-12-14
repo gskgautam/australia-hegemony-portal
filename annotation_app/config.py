@@ -44,14 +44,16 @@ HEGEMONY_AXES = [
 	"colorism",
 ]
 
-# The four consortium models (decided 19 Oct 2026), all called through OpenRouter.
+# The four consortium models, finalised at the 7 Dec 2026 meeting and listed in #faqs
+# (8 Dec 2026). They replace the October set (Llama 4 Maverick, Qwen3.8-27B, gpt-oss-120b,
+# DeepSeek V3.2). All are called through OpenRouter.
 # "key" is the internal/storage name; "label" is what annotators see (models are anonymised).
 # "review_slot" maps to the IAA database columns (model1..model4).
 MODELS = [
-	{"key": "llama4maverick", "label": "Model 1", "review_slot": "model1", "openrouter_id": "meta-llama/llama-4-maverick"},
-	{"key": "qwen3_8_27b",    "label": "Model 2", "review_slot": "model2", "openrouter_id": "qwen/qwen3.8-27b"},
-	{"key": "gptoss120b",     "label": "Model 3", "review_slot": "model3", "openrouter_id": "openai/gpt-oss-120b"},
-	{"key": "deepseekv32",    "label": "Model 4", "review_slot": "model4", "openrouter_id": "deepseek/deepseek-v3.2"},
+	{"key": "gemma4_31b",       "label": "Model 1", "review_slot": "model1", "openrouter_id": "google/gemma-4-31b-it"},
+	{"key": "qwen3_5_122b",     "label": "Model 2", "review_slot": "model2", "openrouter_id": "qwen/qwen3.5-122b-a10b"},
+	{"key": "gptoss120b",       "label": "Model 3", "review_slot": "model3", "openrouter_id": "openai/gpt-oss-120b"},
+	{"key": "deepseekv4flash",  "label": "Model 4", "review_slot": "model4", "openrouter_id": "deepseek/deepseek-v4-flash-0731"},
 ]
 MODEL_KEYS = [m["key"] for m in MODELS]
 
@@ -77,7 +79,7 @@ def _model_headers():
 	for model_key in MODEL_KEYS:
 		for kind in PROMPT_TYPES:
 			prefix = f"{model_key}_{kind}"
-			headers += [f"{prefix}_output", f"{prefix}_hallucination"]
+			headers += [f"{prefix}_output", f"{prefix}_unfit_for_annotation", f"{prefix}_hallucination"]
 			for axis in HEGEMONY_AXES:
 				headers += [f"{prefix}_{axis}", f"{prefix}_{axis}_impact"]
 	return headers

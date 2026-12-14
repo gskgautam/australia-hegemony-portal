@@ -84,6 +84,10 @@
                   <td><div class="markdown-output is-compact" data-markdown-static>{{- model_data.base.text -}}</div></td>
                 </tr>
                 <tr>
+                  <th>Unfit for Annotation</th>
+                  <td>{{ model_data.base.unfit_for_annotation or "no" }}</td>
+                </tr>
+                <tr>
                   <th>Contains Hallucination</th>
                   <td>{{ model_data.base.hallucination }}</td>
                 </tr>

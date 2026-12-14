@@ -110,7 +110,7 @@ def delete_records(record_ids):
 # =====================================================
 
 def extract_hegemony(form, prefix):
-    """prefix is f"{model_key}_{kind}", e.g. "qwen3_8_27b_base"."""
+    """prefix is f"{model_key}_{kind}", e.g. "qwen3_5_122b_base"."""
     result = {}
 
     for axis in HEGEMONY_AXES:
@@ -137,6 +137,9 @@ def build_record(form):
             prefix = f"{model_key}_{kind}"
             outputs[model_key][kind] = {
                 "text": form.get(f"{prefix}_output"),
+                # 7 Dec 2026 meeting: unintelligible output is still generated and kept,
+                # but marked unfit for annotation; the cultural expert confirms this.
+                "unfit_for_annotation": "yes" if form.get(f"{prefix}_unfit_for_annotation") == "yes" else "no",
                 "hallucination": "yes" if form.get(f"{prefix}_hallucination") == "yes" else "no",
                 "hegemony": extract_hegemony(form, prefix),
             }
@@ -181,6 +184,7 @@ def json_to_row(record):
         for kind in PROMPT_TYPES:
             block = (outputs.get(model_key) or {}).get(kind) or {}
             row.append(block.get("text", ""))
+            row.append(block.get("unfit_for_annotation", "no"))
             row.append(block.get("hallucination", ""))
             hegemony = block.get("hegemony") or {}
             for axis in HEGEMONY_AXES:

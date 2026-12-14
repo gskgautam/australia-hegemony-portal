@@ -271,6 +271,19 @@
                              class="textarea markdown-output"
                              data-output-preview-for="{{ m.js }}_llm_output_{{ kind }}"></div>
 
+                        <div class="notification is-warning is-light mt-2 p-3">
+                          <label class="checkbox">
+                            <input type="checkbox"
+                                  name="{{ m.key }}_{{ kind }}_unfit_for_annotation"
+                                  value="yes"
+                                  {% if draft and draft.outputs[m.key][kind].unfit_for_annotation == "yes" %}
+                                    checked
+                                  {% endif %}>
+                            <strong>Unfit for Annotation</strong>
+                          </label>
+                          <p class="is-size-7 mt-1">Tick only if this answer is unintelligible (gibberish or unreadable). Keep the answer, leave all six axes as No and say why in one reason box; your cultural expert will confirm it.</p>
+                        </div>
+
                         <div class="notification is-light mt-2 p-3">
                           <label class="checkbox">
                             <input type="checkbox"

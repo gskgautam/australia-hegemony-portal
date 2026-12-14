@@ -207,6 +207,11 @@
             </tr>
 
             <tr>
+              <th>Unfit for Annotation</th>
+              <td>{{ "Yes (expert to confirm)" if model_data.base.unfit_for_annotation == "yes" else "No" }}</td>
+            </tr>
+
+            <tr>
               <th>Contains Hallucination</th>
 
               <td>

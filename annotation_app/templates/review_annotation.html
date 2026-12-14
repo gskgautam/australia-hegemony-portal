@@ -310,6 +310,9 @@
                 <div class="card-content">
                   <h3 class="title is-6 mb-3">{{ kind|capitalize }} Output</h3>
                   <div class="markdown-output is-compact" data-markdown-static>{{- record.outputs[model_key][kind].text -}}</div>
+                  {% if record.outputs[model_key][kind].unfit_for_annotation == "yes" %}
+                  <p class="tag is-warning is-light mt-2">Marked unfit for annotation by the author</p>
+                  {% endif %}
 
                   <div class="axis-table-wrap">
                     <h4 class="title is-7 mb-2">Annotated Hegemony Axes</h4>

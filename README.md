@@ -8,9 +8,9 @@ The Australian annotation portal of the Cultural Hegemony Consortium. Annotators
 | | |
 |---|---|
 | Zones | NSW, VIC, QLD, SA, WA, TAS, NT, ACT |
-| Models (shown as Model 1-4) | Llama 4 Maverick, Qwen3.8-27B, gpt-oss-120b, DeepSeek V3.2 (via OpenRouter) |
+| Models (shown as Model 1-4) | Gemma 4 31B, Qwen3.5-122B-A10B, gpt-oss-120b, DeepSeek-V4-Flash (via OpenRouter; consortium set of 7 Dec 2026) |
 | Axes | Social, economic, religious, gender, linguistic, colourism |
-| Target | 500+ accepted items (about 61–64 per state or territory) |
+| Target | 210 accepted items per state or territory (1,680 in total; consortium minimum 500 for Australia) |
 
 ---
 
@@ -18,7 +18,7 @@ The Australian annotation portal of the Cultural Hegemony Consortium. Annotators
 
 1. Open the portal and choose **Create Account**. Enter the access code from your coordinator and pick your state or territory.
 2. Read the **Annotator Handbook OR Guidelines** and **References** (menu: *Annotator Resources*).
-3. On **Annotate**: write your question → **Check Similarity** → **Generate** for each model → label all six axes for every answer → flag hallucinations → write the Ground Truth with references.
+3. On **Annotate**: write your question → **Check Similarity** → **Generate** for each model → label all six axes for every answer → flag hallucinations (and tick **Unfit for Annotation** only for unintelligible answers) → write the Ground Truth with references.
 4. **Review Annotation** → **Confirm & Submit**. Expert feedback appears on your **Load** page.
 5. Review teammates' items under **Review** when they are assigned to you.
 
